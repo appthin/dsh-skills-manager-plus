@@ -32,7 +32,7 @@ Skills & commands manager plugin for DeepSeek Harness. Adds a **"技能与命令
 
 ## Install
 
-**Requires:** DeepSeek Harness (DSH) ≥ 0.1.5-rc.1 (developed and verified on 0.1.6-alpha.1 and 0.2.0-rc.2), which itself needs Node.js ≥ 24.2.0 and Git ≥ 2.31.0.
+**Requires:** DeepSeek Harness (DSH) > 0.2.0 (compatible with 0.2.x stable and 0.3.x, including 0.3.0-rc.2; developed and verified on 0.1.6-alpha.1, 0.2.0-rc.2 and 0.3.0-rc.2), which itself needs Node.js ≥ 24.2.0 and Git ≥ 2.31.0.
 
 ### One-click install from the plugin market
 
@@ -132,7 +132,7 @@ The plugin keeps one small state file (`$DSH_HOME/skills-manager-plus.json`) tra
 ## Development
 
 ```sh
-node test/run.mjs          # all tests (97) across several suites
+node test/run.mjs          # all tests (100) across several suites
 ```
 
 | Suite | Coverage |

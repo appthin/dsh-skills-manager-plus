@@ -2,6 +2,16 @@
 
 [English](README.en.md) | [中文](README.md) | [更新日志]
 
+## 0.2.4 — 2026-12-16
+
+- **修复子路径部署下设置接口 401**（感谢 [@mill413](https://github.com/mill413) 的 [PR #2](https://github.com/appthin/dsh-skills-manager-plus/pull/2)）：DSH 可被反向代理挂在子路径（如 `/dsh/`）下，而客户端此前用根绝对 URL `/skills-manager-plus/...` 请求宿主接口，请求会越过挂载点、丢掉会话 cookie，接口返回 401，页面因此空白。现在改为以 `document.baseURI` 解析接口地址，根部署与子路径部署均可用。
+- **版本要求改为 `> 0.2.0`**：不再宣称支持 0.1.x。`engines.dsh` 与两份 README 同步为该区间；DSH 的版本判定带 `includePrerelease`，故此区间接受 0.2.x 稳定版与 0.3.x（含 0.3.0-rc.2）。
+- 兼容性核查：在 DeepSeek Harness **0.3.0-rc.2** 上完成逐项契约核对与线上实测，**无需适配改动即可正常加载运行**。核对结论：
+  - 宿主端 `webServer` / `commands` / `workspaceRegistry` 三个契约均未变：`webServer.register({ kind, path, handler })` 仍可用（`auth` 默认 `required`，本插件的接口因此需要浏览器登录凭据，属预期行为）；`ctx.commands.register()` 的 `definitionId` / `recordInput` / `handler` 定义形状未变；`ctx.workspaceRegistry.list()` 仍返回带 `path` 的工作区列表。
+  - 客户端端 `settings.section` 与 `settings.section.icon` 两个插槽的注册形状未变，导航图标仍走宿主自己的图标席位。
+  - `locale.getLocale()` 快照字段仍是 `active`，「语言跟随」逻辑不受影响。
+- 100 项回归测试全部通过。
+
 ## 0.2.3 — 2026-11-08
 
 - 适配宿主新的设置导航图标插槽 `settings.section.icon`：更新后的外壳把导航图标收进自己的 `span.navIcon`，旧的 `button[data-skillsmp-nav]>svg:first-child` 选择器再也匹配不到兜底齿轮，于是「技能与命令」一行同时出现宿主兜底齿轮与本插件自绘四角星。现在本插件把四角星注册进该插槽（按 section id `skills` 匹配），外壳直接渲染它、不再画兜底字形——自绘图标保留，重复的齿轮消失。
