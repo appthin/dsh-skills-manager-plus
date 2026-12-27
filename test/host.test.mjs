@@ -99,16 +99,19 @@ function makeTar(entries) {
 }
 
 /** Boot the host half against a stub context, returning a request driver. */
-function boot() {
+function boot(options = {}) {
   const routes = [];
   const cleanups = [];
   const registeredCommands = [];
   const log = [];
+  // DSH 0.3.x workspaces carry `path`; DSH 0.4.x carry `defaultEnvironmentId`
+  // and resolve the directory through `environments.mainDirectory`.
+  const workspaceRegistry = options.workspaceRegistry ?? { list: () => [{ path: projectRoot }] };
 
   const ctx = {
     get(name) {
       if (name === 'workspaceRegistry') {
-        return { list: () => [{ path: projectRoot }] };
+        return workspaceRegistry;
       }
       return undefined;
     },
@@ -319,6 +322,52 @@ test('skills/remove deletes a project-scope skill through the registered workspa
   assert.equal(removed.payload.action, 'removed');
   assert.ok(!existsSync(created.payload.path));
   assert.ok(!existsSync(dirname(created.payload.path)), 'the skill directory is gone too');
+  dispose();
+});
+
+test('project roots resolve through workspace environments (DSH 0.4 shape)', async () => {
+  // DSH 0.4 removed Workspace.path: the directory now lives on the workspace's
+  // default environment, reachable only through environments.mainDirectory.
+  const envId = 'env-4x';
+  const registry = {
+    list: () => [{ id: 'ws-4x', title: 'proj-beta', defaultEnvironmentId: envId, sessionIds: [] }],
+    environments: {
+      mainDirectory(id) {
+        if (id !== envId) throw new Error('unknown environment');
+        return projectRoot;
+      },
+    },
+  };
+  const { request, dispose } = boot({ workspaceRegistry: registry });
+
+  const saved = await request('POST', '/skills/save', {
+    scope: 'project',
+    project: projectRoot,
+    name: 'epsilon',
+    description: 'Epsilon project skill',
+    content: 'e',
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.payload.action, 'created');
+  assert.ok(saved.payload.path.startsWith(projectRoot), 'the skill lands under the project root');
+  assert.ok(existsSync(join(projectRoot, '.dsh', 'skills', 'epsilon', 'SKILL.md')));
+
+  const state = await request('GET', '/state');
+  const project = state.payload.projects.find((p) => p.root === projectRoot);
+  assert.ok(project, 'the environment-backed workspace is listed as a project');
+  assert.ok(project.skills.some((s) => s.name === 'epsilon'));
+
+  const removed = await request('POST', '/skills/remove', { path: saved.payload.path });
+  assert.equal(removed.status, 200);
+  assert.equal(removed.payload.action, 'removed');
+  dispose();
+});
+
+test('project roots still resolve from legacy Workspace.path (DSH 0.3 shape)', async () => {
+  const { request, dispose } = boot();
+  const state = await request('GET', '/state');
+  const project = state.payload.projects.find((p) => p.root === projectRoot);
+  assert.ok(project, 'the path-backed workspace is listed as a project');
   dispose();
 });
 

@@ -2,6 +2,13 @@
 
 [English](README.en.md) | [中文](README.md) | [更新日志]
 
+## 0.2.5 — 2026-12-28
+
+- **适配 DeepSeek Harness 0.4.0-rc.1**：0.4.0 把工作区的目录从 `Workspace.path` 移到了工作区默认环境上（`ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)`），旧的 `path` 字段已不存在。本插件此前只读取 `workspace.path` 来列出「项目」作用域，在 0.4.0 下项目列表会为空，项目级技能无法查看或保存。现在同时兼容两种结构：有 `path` 时按旧结构读取（0.3.x），没有时通过环境存储解析主目录（0.4.x），项目级技能的查看、添加、编辑、删除与压缩包安装恢复可用。
+- 版本要求仍为 `> 0.2.0`：DSH 的版本判定带 `includePrerelease`，该区间接受 0.2.x 稳定版与 0.3.x、0.4.x（含 0.4.0-rc.1）；两份 README 已补充 0.4.x 的兼容说明。
+- 核对 0.3.0-rc.2 → 0.4.0-rc.1 的升级指南后，本插件用到的其余契约未变：`webServer.register({ kind, path, handler })`、`ctx.commands.register()` 的定义形状、`agent.followup`、`settings.section` 与 `settings.section.icon` 插槽、`locale.getLocale()` 的 `active` 快照字段、技能 frontmatter 的 `disable-model-invocation` / `user-invocable` 与 `.dsh/skills`、`.agents/skills` 根目录。
+- 新增 2 项回归测试（计 102 项）：DSH 0.4 环境结构下的项目根解析，以及旧 `Workspace.path` 结构仍可用。
+
 ## 0.2.4 — 2026-12-16
 
 - **修复子路径部署下设置接口 401**（感谢 [@mill413](https://github.com/mill413) 的 [PR #2](https://github.com/appthin/dsh-skills-manager-plus/pull/2)）：DSH 可被反向代理挂在子路径（如 `/dsh/`）下，而客户端此前用根绝对 URL `/skills-manager-plus/...` 请求宿主接口，请求会越过挂载点、丢掉会话 cookie，接口返回 401，页面因此空白。现在改为以 `document.baseURI` 解析接口地址，根部署与子路径部署均可用。
